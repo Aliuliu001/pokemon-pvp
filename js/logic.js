@@ -379,9 +379,11 @@
             
             var frozenHtml = '';
             if (window.isSpecialModeActive && window.SKILL_ON_MYSTIC_ONLY) {
-                frozenHtml = `<div id="mystic-frozen-overlay" class="absolute inset-0 bg-blue-500/30 z-20 rounded-xl md:rounded-2xl transition-all duration-700 pointer-events-none flex flex-col items-center justify-center overflow-hidden border-2 border-white/40 shadow-[inset_0_0_20px_rgba(255,255,255,0.8)]">
+                var iceProgress = window.MysticIce.getMysticIceProgress(window.currentHand, window.judgedCards);
+                var cubes = Array.from({ length: iceProgress.remaining }, function() { return '<span class="mystic-ice-cube" aria-hidden="true">🧊</span>'; }).join('');
+                frozenHtml = `<div id="mystic-frozen-overlay" class="mystic-frozen-overlay absolute inset-0 bg-blue-500/30 z-20 rounded-xl md:rounded-2xl transition-opacity duration-500 pointer-events-none flex flex-col items-center justify-center overflow-hidden border-2 border-white/40 shadow-[inset_0_0_20px_rgba(255,255,255,0.8)]" style="--mystic-frost-opacity:${iceProgress.frostOpacity}">
                     <div class="absolute -inset-[100%] bg-[url('https://www.transparenttextures.com/patterns/ice-pattern.png')] opacity-70 animate-snow-fall"></div>
-                    <span class="text-4xl md:text-5xl drop-shadow-[0_0_10px_rgba(255,255,255,1)] z-30">🧊</span>
+                    <div class="mystic-ice-cluster">${cubes}</div>
                 </div>`;
             } else {
                 btn.classList.add('animate-mystic-glow');
@@ -395,6 +397,7 @@
             
             btn.addEventListener('click', () => {
                 if (window.isGameOver || window.isGamePaused || window.isProcessingModal) return;
+                if (window.SKILL_ON_MYSTIC_ONLY && !window.MysticIce.getMysticIceProgress(window.currentHand, window.judgedCards).unlocked) return;
                 if (!window.isGameStarted) {
                     if (window.GLOBAL_TIMER_ENABLED) window.startTimer();
                     else {
@@ -468,25 +471,22 @@
             var canShow = false;
             if (window.bonusDrawn < window.MAX_BONUS_CARDS && window.globalDeck.length > 0) {
                 if (window.isSpecialModeActive && window.SKILL_ON_MYSTIC_ONLY) {
-                    canShow = true; // Always show in hard mode, but it might be frozen
-                    var total = window.currentHand.length;
-                    var correct = 0;
-                    for (var val of window.judgedCards.values()) {
-                        if (val === true) correct++;
-                    }
+                    canShow = true; // Always show in frozen mode, but keep it locked until every original card is correct.
+                    var iceProgress = window.MysticIce.getMysticIceProgress(window.currentHand, window.judgedCards);
                     var overlay = document.getElementById('mystic-frozen-overlay');
-                    if (overlay) {
-                        var opacity = total > 0 ? 1 - (correct / total) : 1;
-                        overlay.style.opacity = opacity;
-                    }
-                    if (correct === total && total > 0) {
+                    if (iceProgress.unlocked) {
                         btn.style.pointerEvents = 'auto';
                         btn.classList.add('animate-mystic-glow');
                         if (overlay) overlay.style.display = 'none';
                     } else {
                         btn.style.pointerEvents = 'none';
                         btn.classList.remove('animate-mystic-glow');
-                        if (overlay) overlay.style.display = 'flex';
+                        if (overlay) {
+                            overlay.style.display = 'flex';
+                            overlay.style.setProperty('--mystic-frost-opacity', iceProgress.frostOpacity);
+                            var cluster = overlay.querySelector('.mystic-ice-cluster');
+                            if (cluster) cluster.innerHTML = Array.from({ length: iceProgress.remaining }, function() { return '<span class="mystic-ice-cube" aria-hidden="true">🧊</span>'; }).join('');
+                        }
                     }
                 } else {
                     canShow = true;

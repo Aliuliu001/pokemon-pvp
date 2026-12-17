@@ -17,6 +17,34 @@
         .theme-text { color: var(--t-text) !important; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
         .theme-select-border { border-color: rgba(var(--t-rgb), 0.5) !important; }
 
+        .avatar-choose-button {
+            display: grid;
+            grid-template-columns: 1.7rem minmax(0, 1fr) 1.7rem;
+            align-items: center;
+            min-height: 2.4rem;
+            border: 1.5px solid rgba(var(--t-rgb, 255,255,255), .85);
+            border-radius: .7rem;
+            background: rgba(15, 23, 42, .88);
+            box-shadow: 0 4px 12px rgba(0,0,0,.42), 0 0 10px rgba(var(--t-rgb, 255,255,255), .2);
+            transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease;
+        }
+        .avatar-choose-button:hover, .avatar-choose-button:focus-visible {
+            transform: translateY(-2px) scale(1.03);
+            background: rgba(30, 41, 59, .97);
+            box-shadow: 0 7px 16px rgba(0,0,0,.5), 0 0 14px rgba(var(--t-rgb, 255,255,255), .5);
+            outline: none;
+        }
+        .avatar-choose-icon, .avatar-choose-balance { width: 1.35rem; height: 1.35rem; }
+        .avatar-choose-icon { display: grid; place-items: center; color: rgba(255,255,255,.95); }
+        .avatar-choose-icon svg { width: 1.18rem; height: 1.18rem; filter: drop-shadow(0 1px 2px rgba(0,0,0,.8)); }
+        .avatar-choose-name { min-width: 0; width: 100%; text-align: center; }
+
+        .mystic-frozen-overlay { opacity: var(--mystic-frost-opacity, 1); }
+        .mystic-ice-cluster { position: absolute; inset: .35rem .35rem auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(1.2rem, 1fr)); justify-items: center; gap: .15rem; z-index: 30; }
+        .mystic-ice-cube { font-size: clamp(1rem, 3.2vw, 1.85rem); line-height: 1; filter: drop-shadow(0 1px 3px rgba(255,255,255,.95)); animation: mysticIceAppear .25s ease-out both; }
+        @keyframes mysticIceAppear { from { opacity: 0; transform: scale(.55); } to { opacity: 1; transform: scale(1); } }
+        @media (prefers-reduced-motion: reduce) { .mystic-ice-cube, .mystic-frozen-overlay { animation: none !important; transition: none !important; } }
+
         .perspective { perspective: 1000px; }
         .transform-style-3d { transform-style: preserve-3d; }
         .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
