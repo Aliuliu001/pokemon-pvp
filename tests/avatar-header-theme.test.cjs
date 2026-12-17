@@ -19,4 +19,5 @@ test('avatar headers stay white at rest, hover and focus while using the team ty
   assert.match(logic, /activeHand = document\.getElementById\('active-hand'\)/);
   assert.match(logic, /\[handPanel, activeHand\]\.forEach/);
   assert.match(logic, /#active-hand \.card-cover:not\(\.special-aura\)/);
+  assert.match(logic, /cardCover\.classList\.remove\('bg-slate-800'\)/);
 });

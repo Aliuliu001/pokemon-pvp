@@ -75,6 +75,7 @@
                 element.style.setProperty('--turn-rgb', rgb);
             });
             document.querySelectorAll('#active-hand .card-cover:not(.special-aura)').forEach(function (cardCover) {
+                cardCover.classList.remove('bg-slate-800');
                 cardCover.style.setProperty('background-color', color, 'important');
                 cardCover.style.setProperty('border-color', color, 'important');
             });
