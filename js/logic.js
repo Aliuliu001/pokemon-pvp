@@ -90,6 +90,41 @@
         };
 
         window.avatarPickerState = { teamId: null, query: '', shown: 60, choices: [], requestId: 0 };
+        window.avatarThemeRequests = {};
+        window.avatarThemeCacheKey = 'pokemonClashAvatarThemesV1';
+
+        window.getAvatarThemeCache = function() {
+            try { return JSON.parse(localStorage.getItem(window.avatarThemeCacheKey) || '{}'); } catch (e) { return {}; }
+        };
+        window.resolveAvatarChoice = function(pokemon) {
+            var config = window.AvatarPicker.toTeamConfig(pokemon);
+            if (!config || config.metadataVersion || !window.AvatarPicker.needsMetadataRepair(config)) return Promise.resolve(config);
+            var cache = window.getAvatarThemeCache();
+            if (cache[config.id]) return Promise.resolve(window.AvatarPicker.toTeamConfig(cache[config.id]));
+            if (!window.avatarThemeRequests[config.id]) {
+                window.avatarThemeRequests[config.id] = fetch('https://pokeapi.co/api/v2/pokemon/' + config.id)
+                    .then(function (response) { if (!response.ok) throw new Error('Pokémon detail request failed'); return response.json(); })
+                    .then(function (details) {
+                        var resolved = window.AvatarPicker.fromPokemonDetails(details);
+                        if (!resolved) throw new Error('Pokémon details missing type');
+                        var saved = window.getAvatarThemeCache(); saved[resolved.id] = resolved;
+                        localStorage.setItem(window.avatarThemeCacheKey, JSON.stringify(saved));
+                        return resolved;
+                    })
+                    .finally(function () { delete window.avatarThemeRequests[config.id]; });
+            }
+            return window.avatarThemeRequests[config.id];
+        };
+        window.repairSavedAvatarThemes = function() {
+            ['team1', 'team2'].forEach(function (teamId) {
+                var original = window.teams[teamId] && window.teams[teamId].config;
+                if (!window.AvatarPicker.needsMetadataRepair(original)) return;
+                window.resolveAvatarChoice(original).then(function (resolved) {
+                    if (window.teams[teamId].config !== original || !resolved) return;
+                    window.applyAvatarChoice(teamId, resolved);
+                }).catch(function () { /* keep the saved choice unchanged while offline */ });
+            });
+        };
 
         window.closeAvatarModal = function() {
             var modal = document.getElementById('avatar-modal');
@@ -154,7 +189,18 @@
                 number.textContent = '#' + config.id;
                 button.appendChild(image); button.appendChild(name); button.appendChild(number);
                 button.addEventListener('click', function () {
-                    if (state.teamId && window.applyAvatarChoice(state.teamId, config)) window.closeAvatarModal();
+                    var selectedTeamId = state.teamId;
+                    var selectionRequestId = ++state.requestId;
+                    if (!selectedTeamId) return;
+                    window.resolveAvatarChoice(config).then(function (resolved) {
+                        if (state.requestId !== selectionRequestId || state.teamId !== selectedTeamId) return;
+                        if (window.applyAvatarChoice(selectedTeamId, resolved)) window.closeAvatarModal();
+                    }).catch(function () {
+                        if (state.requestId === selectionRequestId && state.teamId === selectedTeamId) {
+                            var status = document.getElementById('avatar-picker-status');
+                            if (status) status.textContent = 'Could not load this Pokémon type. Please try again.';
+                        }
+                    });
                 });
                 grid.appendChild(button);
             });
@@ -231,13 +277,13 @@
             var selContainer = document.getElementById(`${teamKey}-select-container`);
             var selInput = document.getElementById(`${teamKey}-select`);
             
-            if (team.config.tone === 'ivory' || team.config.tone === 'gray') {
-                if(selContainer) { selContainer.style.backgroundColor = '#1e293b'; selContainer.style.borderColor = '#475569'; }
-                if(selInput) selInput.style.color = '#ffffff'; 
-            } else {
-                if(selContainer) { selContainer.style.backgroundColor = '#ffffff'; selContainer.style.borderColor = '#e2e8f0'; }
-                if(selInput) selInput.style.color = team.config.main;
+            if(selContainer) {
+                selContainer.style.setProperty('--t-main', team.config.main);
+                selContainer.style.setProperty('--t-rgb', team.config.rgb);
+                selContainer.style.backgroundColor = '#ffffff';
+                selContainer.style.borderColor = team.config.main;
             }
+            if(selInput) selInput.style.color = team.config.main;
         };
 
         window.buildDeck = function() {

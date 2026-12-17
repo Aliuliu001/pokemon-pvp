@@ -46,3 +46,29 @@ test('uses fallback artwork only for the same Pokémon ID', () => {
   assert.match(picker.avatarImageUrl('94', 'sprite'), /\/94\.png$/);
   assert.notEqual(picker.avatarImageUrl('94', 'home'), picker.avatarImageUrl('25', 'home'));
 });
+
+test('resolves Gloom from API types to its first type instead of gray Normal fallback', () => {
+  const gloom = picker.fromPokemonDetails({
+    id: 44,
+    name: 'gloom',
+    types: [{ slot: 2, type: { name: 'poison' } }, { slot: 1, type: { name: 'grass' } }]
+  });
+  assert.equal(gloom.id, '44');
+  assert.equal(gloom.name, 'GLOOM');
+  assert.equal(gloom.pType, 'grass');
+  assert.equal(gloom.tone, 'green');
+  assert.equal(gloom.main, '#22c55e');
+  assert.equal(gloom.metadataVersion, 1);
+});
+
+test('keeps genuine Normal and Steel type themes distinct from missing metadata', () => {
+  const normal = picker.fromPokemonDetails({ id: 133, name: 'eevee', types: [{ slot: 1, type: { name: 'normal' } }] });
+  const steel = picker.fromPokemonDetails({ id: 208, name: 'steelix', types: [{ slot: 1, type: { name: 'steel' } }] });
+  assert.equal(normal.pType, 'normal');
+  assert.equal(normal.tone, 'orange');
+  assert.equal(steel.pType, 'steel');
+  assert.equal(steel.tone, 'gray');
+  assert.equal(picker.needsMetadataRepair(normal), false);
+  assert.equal(picker.needsMetadataRepair(steel), false);
+  assert.equal(picker.needsMetadataRepair({ id: '44', name: 'GLOOM', pType: 'normal', tone: 'gray', main: '#94a3b8' }), true);
+});
