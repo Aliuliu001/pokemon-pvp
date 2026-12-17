@@ -509,9 +509,9 @@
                         if (stored) existingCustom = JSON.parse(stored);
                     } catch(e){}
                     
-                    var allCustom = existingCustom.concat(newPokes);
-                    if (allCustom.length > 12) allCustom = allCustom.slice(-12);
+                    var allCustom = window.AvatarPicker.mergeAvatarChoices(existingCustom, newPokes);
                     localStorage.setItem('pokemonClashCustomTeams', JSON.stringify(allCustom));
+                    window.POKEMON_TEAMS = window.AvatarPicker.mergeAvatarChoices(window.POKEMON_TEAMS, newPokes);
                     
                     statusEl.innerText = `Successfully added ${newPokes.length} Pokémon! Refresh to see them.`;
                     statusEl.classList.replace('text-yellow-400', 'text-green-400');

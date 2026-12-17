@@ -89,44 +89,131 @@
             if(s2) s2.innerText = window.teams.team2.config.name;
         };
 
-        window.openAvatarModal = function(teamId) {
+        window.avatarPickerState = { teamId: null, query: '', shown: 60, choices: [], requestId: 0 };
+
+        window.closeAvatarModal = function() {
             var modal = document.getElementById('avatar-modal');
-            var grid = document.getElementById('avatar-grid');
-            if(!modal || !grid) return;
-            
-            grid.innerHTML = '';
-            window.POKEMON_TEAMS.forEach(p => {
-                var btn = document.createElement('div');
-                btn.className = "flex flex-col items-center justify-center bg-slate-700 hover:bg-slate-600 border-2 rounded-xl p-2 cursor-pointer transition-transform hover:scale-105";
-                btn.style.borderColor = p.main;
-                btn.innerHTML = `
-                    <div class="w-16 h-16 md:w-24 md:h-24 mb-2">
-                        <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/${p.id}.png" class="w-full h-full object-contain filter drop-shadow-[0_0_8px_${p.main}]" alt="${p.name}" onerror="this.src='https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${p.id}.png'">
-                    </div>
-                    <span class="text-white font-bold text-[10px] md:text-xs text-center">${p.name}</span>
-                `;
-                btn.onclick = () => {
-                    window.teams[teamId].config = p;
-                    localStorage.setItem(`pokemonClashTeam${teamId === 'team1' ? '1' : '2'}`, JSON.stringify(p));
-                    window.applyTheme(teamId);
-                    window.updateTurnUI();
-                    window.updateHPUI();
-                    window.populateSelects();
-                    modal.classList.add('hidden');
-                    modal.classList.remove('flex');
-                };
-                grid.appendChild(btn);
-            });
-            
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
+            if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+            window.avatarPickerState.teamId = null;
         };
 
-        // Close avatar modal
-        document.getElementById('btn-close-avatar-modal')?.addEventListener('click', () => {
-            var m = document.getElementById('avatar-modal');
-            if(m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+        window.applyAvatarChoice = function(teamId, pokemon) {
+            if (!window.teams[teamId]) return false;
+            var config = window.AvatarPicker.toTeamConfig(pokemon);
+            if (!config) return false;
+            window.teams[teamId].config = config;
+            localStorage.setItem('pokemonClashTeam' + (teamId === 'team1' ? '1' : '2'), JSON.stringify(config));
+            window.applyTheme(teamId);
+            window.updateTurnUI();
+            window.updateHPUI();
+            window.populateSelects();
+            return true;
+        };
+
+        window.renderAvatarPicker = function() {
+            var state = window.avatarPickerState;
+            var grid = document.getElementById('avatar-grid');
+            var status = document.getElementById('avatar-picker-status');
+            var more = document.getElementById('btn-avatar-show-more');
+            if (!grid || !state.teamId) return;
+            var filtered = window.AvatarPicker.filterAvatarChoices(state.choices, state.query);
+            var visible = window.AvatarPicker.visibleAvatarChoices(filtered, state.shown);
+            grid.innerHTML = '';
+            if (!visible.length) {
+                var empty = document.createElement('p');
+                empty.className = 'col-span-full text-center text-slate-300 py-8';
+                empty.textContent = 'No Pokémon found. Try another name or Pokédex number.';
+                grid.appendChild(empty);
+            }
+            visible.forEach(function (pokemon) {
+                var config = window.AvatarPicker.toTeamConfig(pokemon);
+                var button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'avatar-picker-card flex flex-col items-center justify-center bg-slate-700 hover:bg-slate-600 border-2 rounded-xl p-2 cursor-pointer transition-transform hover:scale-105';
+                button.style.borderColor = config.main;
+                button.setAttribute('aria-label', 'Choose ' + config.name + ' number ' + config.id);
+                if (window.teams[state.teamId].config && String(window.teams[state.teamId].config.id) === config.id) {
+                    button.classList.add('ring-4', 'ring-yellow-400');
+                    button.setAttribute('aria-current', 'true');
+                }
+                var image = document.createElement('img');
+                image.src = window.AvatarPicker.avatarImageUrl(config.id, 'home');
+                image.alt = config.name;
+                image.loading = 'lazy';
+                image.className = 'w-16 h-16 md:w-24 md:h-24 object-contain';
+                image.onerror = function () {
+                    if (this.dataset.fallbackApplied) { this.alt = config.name + ' image unavailable'; return; }
+                    this.dataset.fallbackApplied = 'true';
+                    this.src = window.AvatarPicker.avatarImageUrl(config.id, 'sprite');
+                };
+                var name = document.createElement('span');
+                name.className = 'text-white font-bold text-[10px] md:text-xs text-center mt-2 break-words';
+                name.textContent = config.name;
+                var number = document.createElement('span');
+                number.className = 'text-slate-300 text-[10px]';
+                number.textContent = '#' + config.id;
+                button.appendChild(image); button.appendChild(name); button.appendChild(number);
+                button.addEventListener('click', function () {
+                    if (state.teamId && window.applyAvatarChoice(state.teamId, config)) window.closeAvatarModal();
+                });
+                grid.appendChild(button);
+            });
+            if (status) {
+                status.textContent = window.avatarCatalogError
+                    ? 'Catalog unavailable — saved choices are still available.'
+                    : (filtered.length ? ('Showing ' + visible.length + ' of ' + filtered.length) : '');
+            }
+            if (more) more.classList.toggle('hidden', visible.length >= filtered.length);
+        };
+
+        window.loadAvatarCatalog = function() {
+            if (window.avatarCatalogPromise) return window.avatarCatalogPromise;
+            window.avatarCatalogError = false;
+            window.avatarCatalogPromise = fetch('https://pokeapi.co/api/v2/pokemon?limit=2000')
+                .then(function (response) { if (!response.ok) throw new Error('Catalog request failed'); return response.json(); })
+                .then(function (payload) {
+                    var catalog = (payload.results || []).map(function (item) {
+                        var match = String(item.url || '').match(/\/(\d+)\/?$/);
+                        return match ? { id: match[1], name: item.name } : null;
+                    }).filter(Boolean);
+                    if (!catalog.length) throw new Error('Empty catalog');
+                    window.POKEMON_TEAMS = window.AvatarPicker.mergeAvatarChoices(window.POKEMON_TEAMS, catalog);
+                    return window.POKEMON_TEAMS;
+                })
+                .catch(function () { window.avatarCatalogError = true; return window.POKEMON_TEAMS; });
+            return window.avatarCatalogPromise;
+        };
+
+        window.openAvatarModal = function(teamId) {
+            var modal = document.getElementById('avatar-modal');
+            var title = document.getElementById('avatar-modal-title');
+            var subtitle = document.getElementById('avatar-modal-subtitle');
+            var search = document.getElementById('avatar-search');
+            if (!modal || !window.teams[teamId]) return;
+            var state = window.avatarPickerState;
+            state.teamId = teamId; state.query = ''; state.shown = 60; state.choices = window.POKEMON_TEAMS.slice();
+            if (title) title.textContent = 'CHOOSE AVATAR — ' + (teamId === 'team1' ? 'TEAM LEFT' : 'TEAM RIGHT');
+            if (subtitle) subtitle.textContent = 'Current: ' + window.teams[teamId].config.name + '  •  Click a Pokémon to choose it now.';
+            if (search) { search.value = ''; }
+            modal.classList.remove('hidden'); modal.classList.add('flex');
+            window.renderAvatarPicker();
+            if (search) { search.focus(); }
+            var requestId = ++state.requestId;
+            window.loadAvatarCatalog().then(function (choices) {
+                if (window.avatarPickerState.requestId !== requestId || window.avatarPickerState.teamId !== teamId) return;
+                state.choices = choices.slice(); window.renderAvatarPicker();
+            });
+        };
+
+        document.getElementById('avatar-search')?.addEventListener('input', function (event) {
+            window.avatarPickerState.query = event.target.value; window.avatarPickerState.shown = 60; window.renderAvatarPicker();
         });
+        document.getElementById('btn-avatar-show-more')?.addEventListener('click', function () {
+            window.avatarPickerState.shown += 60; window.renderAvatarPicker();
+        });
+        document.getElementById('btn-close-avatar-modal')?.addEventListener('click', window.closeAvatarModal);
+        document.getElementById('avatar-modal')?.addEventListener('click', function (event) { if (event.target === this) window.closeAvatarModal(); });
+        document.addEventListener('keydown', function (event) { if (event.key === 'Escape') window.closeAvatarModal(); });
         
         window.applyTheme = function(teamKey) {
             var team = window.teams[teamKey];

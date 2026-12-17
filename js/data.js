@@ -137,10 +137,7 @@ window.applyBackground = function() {
             var customTeams = localStorage.getItem('pokemonClashCustomTeams');
             if (customTeams) {
                 var parsed = JSON.parse(customTeams);
-                if (Array.isArray(parsed)) window.POKEMON_TEAMS = window.POKEMON_TEAMS.concat(parsed);
-            }
-            if (window.POKEMON_TEAMS.length > 12) {
-                window.POKEMON_TEAMS = window.POKEMON_TEAMS.slice(-12);
+                if (Array.isArray(parsed)) window.POKEMON_TEAMS = window.AvatarPicker.mergeAvatarChoices(window.POKEMON_TEAMS, parsed);
             }
         } catch (e) { console.error(e); }
 
