@@ -74,11 +74,15 @@
                 element.style.setProperty('--turn-color', color);
                 element.style.setProperty('--turn-rgb', rgb);
             });
-            document.querySelectorAll('#active-hand .card-cover:not(.special-aura)').forEach(function (cardCover) {
-                cardCover.classList.remove('bg-slate-800');
-                cardCover.style.setProperty('background-color', color, 'important');
-                cardCover.style.setProperty('border-color', color, 'important');
-            });
+            var paintActiveCards = function () {
+                document.querySelectorAll('#active-hand .card-cover:not(.special-aura)').forEach(function (cardCover) {
+                    cardCover.classList.remove('bg-slate-800');
+                    cardCover.style.setProperty('background', color, 'important');
+                    cardCover.style.setProperty('border-color', color, 'important');
+                });
+            };
+            paintActiveCards();
+            requestAnimationFrame(function () { requestAnimationFrame(paintActiveCards); });
             
             document.getElementById('team1-base')?.style.setProperty('--t-rgb', window.teams.team1.config.rgb);
             document.getElementById('team2-base')?.style.setProperty('--t-rgb', window.teams.team2.config.rgb);
