@@ -68,10 +68,16 @@
             document.getElementById(`${window.currentTurn}-base`)?.classList.add('active-turn');
             
             var handPanel = document.getElementById('hand-panel');
-            if(handPanel) {
-                handPanel.style.setProperty('--turn-color', color);
-                handPanel.style.setProperty('--turn-rgb', rgb);
-            }
+            var activeHand = document.getElementById('active-hand');
+            [handPanel, activeHand].forEach(function (element) {
+                if (!element) return;
+                element.style.setProperty('--turn-color', color);
+                element.style.setProperty('--turn-rgb', rgb);
+            });
+            document.querySelectorAll('#active-hand .card-cover:not(.special-aura)').forEach(function (cardCover) {
+                cardCover.style.setProperty('background-color', color, 'important');
+                cardCover.style.setProperty('border-color', color, 'important');
+            });
             
             document.getElementById('team1-base')?.style.setProperty('--t-rgb', window.teams.team1.config.rgb);
             document.getElementById('team2-base')?.style.setProperty('--t-rgb', window.teams.team2.config.rgb);

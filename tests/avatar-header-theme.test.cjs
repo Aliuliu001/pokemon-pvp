@@ -16,4 +16,7 @@ test('avatar headers stay white at rest, hover and focus while using the team ty
   assert.doesNotMatch(logic, /team\.config\.tone === 'ivory' \|\| team\.config\.tone === 'gray'/);
   assert.match(logic, /selContainer\.style\.borderColor = team\.config\.main/);
   assert.match(logic, /selInput\.style\.color = team\.config\.main/);
+  assert.match(logic, /activeHand = document\.getElementById\('active-hand'\)/);
+  assert.match(logic, /\[handPanel, activeHand\]\.forEach/);
+  assert.match(logic, /#active-hand \.card-cover:not\(\.special-aura\)/);
 });
