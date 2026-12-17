@@ -591,6 +591,7 @@
             }
             
             var starBadge = cardObj.isSpecial ? `<div class="absolute -top-3 -right-3 text-3xl drop-shadow-md z-[70]">⭐</div>` : '';
+            var currentTeamColor = window.teams[window.currentTurn].config.main;
             var numberBadge = `<div class="absolute -top-3 -left-3 w-8 h-8 md:w-10 md:h-10 bg-slate-800 border-2 border-white rounded-full flex items-center justify-center text-white font-black text-sm md:text-xl shadow-lg z-[70] tarot-font">${idx + 1}</div>`;
             var readMarker = `<div id="read-marker-${idx}" class="absolute -bottom-3 -right-3 w-8 h-8 md:w-10 md:h-10 bg-green-500 border-2 border-white rounded-full items-center justify-center text-white font-black text-sm md:text-xl shadow-lg z-[80] hidden transition-all duration-300">✅</div>`;
 
@@ -598,7 +599,7 @@
                 ${numberBadge}
                 ${starBadge}
                 ${readMarker}
-                <div class="absolute inset-0 backface-hidden rounded-xl card-cover flex flex-col justify-center items-center p-1 border-[2px] md:border-[4px] bg-slate-800 transition-all duration-300 ${extraClass}">
+                <div class="absolute inset-0 backface-hidden rounded-xl card-cover flex flex-col justify-center items-center p-1 border-[2px] md:border-[4px] transition-all duration-300 ${extraClass}" style="background-color: ${cardObj.isSpecial ? '#1e293b' : currentTeamColor}; border-color: ${cardObj.isSpecial ? '#fde047' : currentTeamColor};">
                     <div class="w-[100%] h-[100%] bg-white rounded-lg shadow-inner flex flex-col items-center justify-center relative overflow-hidden">
                         ${content}
                     </div>

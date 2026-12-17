@@ -20,4 +20,6 @@ test('avatar headers stay white at rest, hover and focus while using the team ty
   assert.match(logic, /\[handPanel, activeHand\]\.forEach/);
   assert.match(logic, /#active-hand \.card-cover:not\(\.special-aura\)/);
   assert.match(logic, /cardCover\.classList\.remove\('bg-slate-800'\)/);
+  assert.match(logic, /currentTeamColor = window\.teams\[window\.currentTurn\]\.config\.main/);
+  assert.match(logic, /style=\"background-color: \$\{cardObj\.isSpecial \? '#1e293b' : currentTeamColor\}/);
 });
